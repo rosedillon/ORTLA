@@ -13,7 +13,9 @@ Two independent checks, both against data already in the model:
   signalling-headway data (BPLAN Geography gives running times, not
   train separation), so this is an empirical proxy: the tightest gap
   already scheduled between two trains on that segment, less a safety
-  margin, floored at a minimum. It says whether the candidate fits
+  margin, floored at a minimum and capped at the planning headway (a
+  wider tightest gap is the service interval, not a headway). It says
+  whether the candidate fits
   alongside what is already timetabled, not whether the infrastructure
   can carry it.
 
@@ -935,10 +937,12 @@ def _headway_rule(
 
     ``headway_mode="empirical"``: the tightest gap already scheduled
     between existing trains, less ``headway_safety_margin_minutes``,
-    floored at ``min_headway_floor_minutes``. Because that gap reflects
-    today's *frequency* rather than signalling capacity, it rejects any
-    train that raises a segment's frequency (a 30-minute service implies
-    a ~29-minute "headway"). ``headway_mode="fixed"`` instead applies
+    floored at ``min_headway_floor_minutes`` and capped at
+    ``planning_headway_minutes``. The tightest gap is only evidence of a
+    headway where trains already run closer than the planning headway;
+    on an evenly spaced service it is the service interval, and without
+    the cap a 30-minute service would demand a ~29-minute "headway" and
+    refuse any added train. ``headway_mode="fixed"`` applies
     ``planning_headway_minutes`` everywhere, the way timetable planning
     rules specify a signalling headway.
     """
@@ -953,7 +957,7 @@ def _headway_rule(
     if empirical is None:
         return config.min_headway_floor_minutes, None, "floor_only"
     gap = max(config.min_headway_floor_minutes, empirical - config.headway_safety_margin_minutes)
-    return gap, empirical, "empirical"
+    return min(gap, config.planning_headway_minutes), empirical, "empirical"
 
 
 def _effective_min_gap(existing_minutes: Sequence[float], config: ProposeConfig) -> float:

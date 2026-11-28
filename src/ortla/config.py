@@ -996,9 +996,9 @@ class ProposeConfig(BaseRunConfig):
     # not signalling-headway data (see propose.py's module docstring).
     headway_safety_margin_minutes: float = 1.0
     min_headway_floor_minutes: float = 2.0
-    # "empirical" (tightest existing gap, see above) or "fixed" (the
-    # same planning headway, planning_headway_minutes, on every
-    # segment).
+    # "empirical" (tightest existing gap, see above, capped at
+    # planning_headway_minutes) or "fixed" (planning_headway_minutes on
+    # every segment).
     headway_mode: str = "empirical"
     planning_headway_minutes: float = 3.0
     # Optional HSP historic-performance check (see
@@ -1161,10 +1161,9 @@ class DiscoveryConfig(BaseRunConfig):
     max_intermediate_stops: int = 0
     intermediate_stop_min_footfall: float = 1_000_000.0
     dwell_minutes: float = 1.0
-    # As ProposeConfig. "empirical" rejects any train that raises a
-    # segment's frequency, which every synthesized candidate with
-    # intermediate stops does; "fixed" applies planning_headway_minutes
-    # everywhere.
+    # As ProposeConfig: "empirical" takes the tightest existing gap,
+    # capped at planning_headway_minutes; "fixed" applies
+    # planning_headway_minutes everywhere.
     headway_mode: str = "empirical"
     planning_headway_minutes: float = 3.0
     # Always applied to a synthesized candidate: a single anchor time is

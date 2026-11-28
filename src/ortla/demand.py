@@ -1934,9 +1934,11 @@ def build_gravity_context(
     without them. The legacy model returns ``None`` without those or without
     a route-type band to calibrate from the sibling
     ``{operator}_loading_analysis.csv``. Also loads the
-    sibling ``{operator}_temporal_factors.csv`` if present, so estimates
-    are scaled by day/period (see :class:`GravityContext`); its absence
-    is not fatal, just less precise.
+    sibling ``{operator}_temporal_factors.csv``, so estimates are scaled
+    by day/period (see :class:`GravityContext`); where there is none (the
+    mean and flow sets) it loads the pooled profile shipped in
+    :mod:`ortla.models`, without which the calibrated model could not
+    price a leg with no ODM cell at all.
     """
     if not (config.table_1410 and config.distance and config.period_matrices_dir):
         check_demand_model(config, None)
@@ -1997,10 +1999,15 @@ def build_gravity_context(
             temporal_factors_path,
         )
     else:
+        # Without a profile the calibrated model has no slot share to put an annual
+        # prediction into a day and period, and every leg with no ODM cell (a new
+        # station) would price at nothing. The mean and flow sets never have one.
+        temporal_factors = _load_temporal_factors(models.POOLED_TEMPORAL_FACTORS)
         logger.warning(
-            "No temporal factors found at %s; gravity/catchment estimates will be "
-            "flat annual figures, not day/period-specific.",
+            "No temporal factors found at %s; using the pooled profile shipped with "
+            "ortla (%s).",
             temporal_factors_path,
+            models.POOLED_TEMPORAL_FACTORS,
         )
 
     if calc is None:

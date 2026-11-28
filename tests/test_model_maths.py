@@ -152,10 +152,28 @@ def test_headway_rule_modes() -> None:
         headway_safety_margin_minutes=1.0,
         planning_headway_minutes=3.0,
     )
-    assert _headway_rule([0, 30, 60], empirical) == (29.0, 30, "empirical")
+    # An even 30-minute service is a frequency, not a headway: capped at the planning headway.
+    assert _headway_rule([0, 30, 60], empirical) == (3.0, 30, "empirical")
+    # Trains already 2.5 minutes apart: the tightest gap less the margin, floored.
+    assert _headway_rule([0, 2.5, 30], empirical) == (2.0, 2.5, "empirical")
+    assert _headway_rule([0, 3.5, 30], empirical) == (2.5, 3.5, "empirical")
     assert _headway_rule([0], empirical) == (2.0, None, "floor_only")
     fixed = types.SimpleNamespace(**{**vars(empirical), "headway_mode": "fixed"})
     assert _headway_rule([0, 30, 60], fixed) == (3.0, 30, "fixed")
+
+
+def test_pooled_temporal_factors_cover_every_slot_and_sum_to_one() -> None:
+    from ortla import models
+    from ortla.demand import _load_temporal_factors
+
+    factors = _load_temporal_factors(models.POOLED_TEMPORAL_FACTORS)
+    types_ = {"commute", "regional", "long_distance"}
+    days = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
+    assert {k[0] for k in factors} == types_
+    assert {k[1] for k in factors} == days
+    for journey_type in types_:
+        total = sum(f for (t, _, _), f in factors.items() if t == journey_type)
+        assert abs(total - 1.0) < 1e-9
 
 
 def test_gravity_calibration_recovers_known_coefficients() -> None:

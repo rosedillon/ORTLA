@@ -5,6 +5,12 @@
 * ``neural``: ``m3`` with a learned term (:mod:`ortla.slot_net`);
 * ``national``: the direction split fitted on every counted operator
   (the national base-year fit).
+
+``POOLED_TEMPORAL_FACTORS`` is the gravity model's day/period profile for
+matrix sets with no ``{operator}_temporal_factors.csv`` of their own (the
+London and national mean and flow sets): the mean of the nine counted
+operators' factors by journey type, day and period, renormalised so each
+journey type sums to one.
 """
 
 from __future__ import annotations
@@ -17,6 +23,7 @@ BUILTIN = {
     "neural": HERE / "slot_share_neural.json",
     "national": HERE / "direction_split_national.json",
 }
+POOLED_TEMPORAL_FACTORS = HERE / "pooled_temporal_factors.csv"
 
 
 def resolve(path: pathlib.Path | str) -> pathlib.Path:
